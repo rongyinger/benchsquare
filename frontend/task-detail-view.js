@@ -30,7 +30,7 @@
       const selected=Number(options.highlightRevision)===version.revision;
       const reviews=Array.isArray(version.reviews)?version.reviews:[];
       const pending=version.current?(['待初审','终检中','审核中'].includes(recordStatus)?'本版本审核中，结果出具后将在这里展示。':currentInfo.note||'本版本暂无审核记录。'):'此版本未记录审核意见。';
-      const reviewCards=reviews.length?reviews.map(review=>`<div class="version-review ${review.to==='需修改'?'version-correction':''}"><div class="version-review-heading"><strong>${E(reviewLabels[review.to]||review.to||'审核记录')}</strong><span>${review.at?E(formatDate(review.at)):''}${review.by?' · '+E(review.by):''}</span></div><p class="review-message-content">${E(review.note||'暂无具体审核意见。')}</p>${renderScore(review)}</div>`).join(''):`<p class="version-pending">${E(pending)}</p>`;
+      const reviewCards=reviews.length?reviews.map(review=>`<div class="version-review ${review.to==='需修改'?'version-correction':''}"><div class="version-review-heading"><strong>${E(DataItems.validScore(review.score)?'已录用':reviewLabels[review.to]||review.to||'审核记录')}</strong><span>${review.at?E(formatDate(review.at)):''}${review.by?' · '+E(review.by):''}</span></div><p class="review-message-content">${E(review.note||'暂无具体审核意见。')}</p>${renderScore(review)}</div>`).join(''):`<p class="version-pending">${E(pending)}</p>`;
       return `<${tag} class="submission-version${selected?' is-selected':''}" data-revision="${E(version.revision)}"${selected?' aria-current="true"':''}${options.collapsible&&(version.current||selected)?' open':''}>
         ${versionHeader(version,selected,options.collapsible,E,formatDate)}
         <div class="version-package detail-content">${version.form?renderForm(version.form,version):'<p class="hint">此版本暂无文件快照。</p>'}</div>

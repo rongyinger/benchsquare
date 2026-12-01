@@ -14,7 +14,7 @@
   const workspaceKey=dashboard?'dashboard:'+actor+':'+(params.get('item')||params.get('fresh')||'new'):scoped?teamWorkspaceKey+':'+actor:null;
   const issue=(submit=false,targetId)=>{const target=store.records.find(r=>r.id===(targetId||editingId));if(DataItems.locked(target))return '当前数据已锁定，仅可查看详情、下载附件和查看历史记录；只有草稿或退回补正的数据可编辑。';if(dashboard){if(context().user!==actor||sessionStorage.getItem('expert-demo-out')==='yes')return '演示身份已变化，请重新进入。';if(!submit)return '';if(!cid)return '请先选择要提交的比赛。';return W.permission(context(),W.read().participation?.workbenchClock?.[cid],true,target);}if(!scoped)return '';if(!cid||!tid)return '比赛或团队信息不完整，请从比赛详情重新进入。';const x=context();if(x.user!==actor)return '演示身份已变化，请返回比赛详情重新进入。';return W.permission(x,W.read().participation?.workbenchClock?.[cid],submit,store.records.find(r=>r.id===(targetId||(location.hash.startsWith('#detail/')?location.hash.split('/')[1]:editingId))));};
   const visible=r=>dashboard?DataItems.owner(r,W.read())===actor:scoped?W.belongs(r,cid,tid)&&W.ownerOf(r,context().team)===actor:!r.competitionId;
-  const S=r=>dashboard&&DataItems.status(r)==='草稿'?'草稿':W.taskStatus(r.status);
+  const S=r=>dashboard&&DataItems.status(r)==='草稿'?'草稿':DataItems.hasFinalScore(r)?'已通过':W.taskStatus(r.status);
   const editable=r=>!DataItems.locked(r);
   const recordLabel=scoped?'任务与提交':'我的提交';
   const back=scoped?'index.html#competition/'+encodeURIComponent(cid):'index.html#mine';

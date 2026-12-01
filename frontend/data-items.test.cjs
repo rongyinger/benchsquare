@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),D=require('./data-items.js'),M=require('./data-mocks.js');
 const mine=M.generate('rong'),other=M.generate('xu'),store={records:[...mine,...other]};
 assert.equal(D.list(store,'rong').length,32);
-for(const [i,stage] of D.statuses.entries())assert.equal(mine.filter(r=>D.status(r)===stage).length,[8,8,10,6][i]);
+for(const [i,stage] of D.statuses.entries())assert.equal(mine.filter(r=>D.status(r)===stage).length,[8,8,6,10][i]);
 assert.equal(new Set([...mine,...other].map(r=>r.id)).size,64);
 assert.equal(JSON.stringify(M.generate('rong')),JSON.stringify(mine));
 assert.ok(D.drafts(mine,'code').every(r=>!r.competitionId||r.competitionId==='code'));
@@ -33,7 +33,7 @@ console.log('Data items passed: ownership, four states, stable examples, draft e
 
 assert.equal(D.label('已审核'),'审核结果');assert.equal(D.label(M.generate('rong')[6]),'审核结果');assert.equal(D.reviewInfo(M.generate('rong')[6]).correction,true);assert.equal(D.reviewInfo(M.generate('rong')[5]).note,'');assert.equal(D.reviewInfo(M.generate('rong')[5]).correction,false);assert.equal(D.reviewInfo(M.generate('rong')[7]).correction,false);
 
-assert.equal(D.reviewLabel(M.generate('rong')[6]),'已审核 · 需补正');assert.equal(D.reviewLabel(M.generate('rong')[7]),'已审核 · 审核不通过');assert.equal(D.reviewLabel(M.generate('rong')[8]),'已审核 · 审核通过');
+assert.equal(D.reviewLabel(M.generate('rong')[6]),'已审核 · 需补正');assert.equal(D.reviewLabel(M.generate('rong')[7]),'已审核 · 审核不通过');assert.equal(D.status(M.generate('rong')[8]),'已录用');
 
 const oldExample={...mine[6],form:{name:'legacy-example',description:'old fields',attachments:[]},history:[{revision:1,form:{name:'legacy-example',description:'old snapshot',attachments:[]}}]};
 const upgraded=M.upgrade({records:[oldExample]});assert.equal(upgraded.records[0].form.submissionFormat,'harbor');assert.equal(upgraded.records[0].history[0].form.attachments.length,1);assert.deepEqual(upgraded.records[0].reviews,oldExample.reviews);assert.equal(oldExample.form.description,'old fields');
@@ -87,3 +87,8 @@ const seedStore={records:[structuredClone(mine[1]),{id:'own',ownerId:'rong',form
 seedStore.records[0].form.name='user-edited-example';const preserved=JSON.stringify(seedStore.records[0]),work=JSON.stringify(seedStore.workspaces);
 assert.equal(M.ensureExamples(seedStore,'rong'),31);assert.equal(M.ensureExamples(seedStore,'rong'),0);assert.equal(seedStore.records.length,33);assert.equal(JSON.stringify(seedStore.records[0]),preserved);assert.equal(JSON.stringify(seedStore.workspaces),work);assert.equal(seedStore.records[1].form.name,'user-draft');
 console.log('Dual example catalog: 16 scenarios per format, valid ALE content, real archives, zero scores, three-round corrections and non-destructive idempotent loading passed.');
+
+// A final score belongs to the current version and is the acceptance event; zero is valid.
+const newScore={competitionId:'c',revision:2,status:'终检中',reviews:[{revision:1,score:96,to:'已审核'},{revision:2,score:0,to:'已审核'}]};
+assert.equal(D.status(newScore),'已录用');assert.equal(D.locked(newScore),true);assert.equal(D.reviewInfo(newScore).score,0);
+assert.equal(D.status({...newScore,revision:3}),'审核中');assert.equal(D.status({...newScore,reviews:[{revision:2,score:null}]}),'审核中');

@@ -86,7 +86,7 @@
       form:formOf(task,current),revision,status,number:task.number||current.number||task.id+'-V'+revision,
       createdAt:history[0]?.at||task.createdAt||submittedAt,submittedAt,
       updatedAt:latest([task.updatedAt,submittedAt,...reviews.map(r=>r.at)]),history,reviews,
-      reviewOutcome:({'需修改':'需补正','未通过':'审核不通过','已审核':'审核通过 · 待录用','已通过':'已录用'})[status]||'',
+      reviewOutcome:({'需修改':'需补正','未通过':'审核不通过','已审核':'初审通过 · 待最终评分','已通过':'已录用'})[status]||'',
       reviewNote:currentReviews.at(-1)?.note||'',mock:true};
   }
   function inScope(row,data){

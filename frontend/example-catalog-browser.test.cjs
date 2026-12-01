@@ -11,11 +11,11 @@ const {chromium}=require(process.env.BENCHSQUARE_PLAYWRIGHT||'playwright');
  const read=()=>page.evaluate(()=>DataItems.read());
  try{
   await page.goto(base+'#data-dashboard');await page.locator('[data-data="examples"]').click();
-  assert.equal((await read()).records.length,32);assert.deepEqual(await page.locator('.dd-metric strong').allTextContents(),['8','8','10','6']);
+  assert.equal((await read()).records.length,32);assert.deepEqual(await page.locator('.dd-metric strong').allTextContents(),['8','8','6','10']);
   await page.locator('[data-data="examples"]').click();assert.equal((await read()).records.length,32);
   for(const format of ['harbor','question']){
    await page.locator('#dd-format').selectOption(format);assert.equal(await page.locator('.dd-table tbody tr').count(),16);
-   await page.locator('#dd-stage').selectOption('已审核');assert.equal(await page.locator('.dd-table tbody tr').count(),5);
+   await page.locator('#dd-stage').selectOption('已审核');assert.equal(await page.locator('.dd-table tbody tr').count(),3);
    await page.locator('#dd-stage').selectOption('');
   }
   await page.locator('[data-data="clear"]').click();
@@ -60,7 +60,8 @@ const {chromium}=require(process.env.BENCHSQUARE_PLAYWRIGHT||'playwright');
   }
   for(const format of ['harbor','question']){
    const seed=records.find(r=>r.form.submissionFormat===format&&r.form.name.includes('material_zero_score'));
-   await page.locator('[data-data="review"][data-id="'+seed.id+'"]').click();assert.equal(await page.locator('.dd-final-score strong').innerText(),'0.00分');await close();
+   assert.equal(await page.evaluate(id=>DataItems.status(DataItems.read().records.find(r=>r.id===id)),seed.id),'已录用');
+   await page.locator('.dd-text-button[data-data="detail"][data-id="'+seed.id+'"]').click();await frame().locator('.review-final-score').first().waitFor();assert.match(await frame().locator('.review-final-score').first().innerText(),/0.00/);await close();
    const draft=records.find(r=>r.form.submissionFormat===format&&r.mockScenario==='补正中的修改草稿');
    await page.locator('.dd-text-button[data-data="detail"][data-id="'+draft.id+'"]').click();await frame().locator('[data-do^="edit:"]').click();
    assert.equal(await frame().locator('[data-format="'+format+'"]').getAttribute('aria-pressed'),'true');

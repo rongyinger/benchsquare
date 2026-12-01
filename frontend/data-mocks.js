@@ -3,16 +3,16 @@
   const specs=[
     ['api_error_recovery_draft_01','','草稿',''],['csv_timezone_ready_02','code','草稿',''],['material_strength_revision_03','reasoning','草稿','需补正'],
     ['api_retry_review_01','code','待初审',''],['chart_units_review_02','multimodal','待初审',''],['thermal_boundary_resubmit_03','reasoning','待初审','历史需补正'],
-    ['dependency_conflict_01','code','已审核','需补正'],['chart_units_rejected_02','multimodal','已审核','审核不通过'],['material_strength_qualified_03','reasoning','已审核','审核通过 · 待录用'],
+    ['dependency_conflict_01','code','已审核','需补正'],['chart_units_rejected_02','multimodal','已审核','审核不通过'],['material_strength_qualified_03','reasoning','已通过','已录用'],
     ['csv_timezone_accepted_01','code','已通过','已录用'],['form_extraction_accepted_02','multimodal','已通过','已录用'],['thermal_boundary_accepted_03','reasoning','已通过','已录用']
   ];
-  const mockVersion=4;
+  const mockVersion=5;
   const notes={
     2:'环境缺少材料参数表中的温度单位约定。请在 instruction.md 中明确 K 与 ℃ 的换算方式，并补充边界值测试。',
     5:'tests/test.sh 只覆盖常温样例，未验证绝热与固定温度边界。请补齐两类边界的断言，并将数值容差统一为 1e-6。',
     6:'环境依赖未锁定，pandas 版本差异导致复现结果不一致。请固定版本并补充最小复现命令和依赖冲突回归用例。',
     7:'图表单位换算错误，缺失值处理没有说明。',
-    8:'已核对材料参数来源、单位换算和误差阈值，参考解答通过全部验证用例。审核通过，等待赛事确认录用。',
+    8:'已核对材料参数来源、单位换算和误差阈值，参考解答通过全部验证用例。已返回最终得分，确认录用。',
     9:'已复核 UTC 与本地日期跨日场景，参考解答及夏令时回归用例通过，确认录用。',
     10:'已复核跨页字段归并、缺失值与重复表头场景，结构化输出符合约定，确认录用。',
     11:'初版未说明绝热边界的符号约定，且 verifier 缺少能量守恒断言。请补充说明与边界测试后重新提交。'
@@ -27,7 +27,7 @@
     const review=(v,note,to,day,hour=14)=>({revision:v,from:'待初审',to,note,at:stamp(day,hour,15),by:cid==='code'?'代码与环境评审组':cid==='multimodal'?'多模态数据评审组':'科学推理评审组',simulated:true});
     const reviews=[];
     if([2,5,11].includes(i))reviews.push(review(1,notes[i],'需修改',1));
-    if(i>=6&&i!==7&&i!==11)reviews.push(review(revision,notes[i],i===6?'需修改':i===8?'已审核':'已通过',1));
+    if(i>=6&&i!==7&&i!==11)reviews.push(review(revision,notes[i],i===6?'需修改':'已通过',1));
     if(i===7){reviews.push(review(1,notes[i],'未通过',1));reviews.push(review(2,'单位换算已修正，但缺失值处理仍未补充，且参考结果与输入数据不一致。','未通过',4));}
     if(i===11){reviews.push(review(2,'已确认 instruction.md 补充了绝热边界符号约定，新增能量守恒与固定温度用例；初审通过，进入复现验证。','终检中',4,11));reviews.push({...review(2,'复现验证通过：参考解答覆盖全部边界用例，能量守恒误差小于 1e-6，环境可独立构建。确认录用 v2。','已通过',5,16),from:'终检中'});}
     if(i>=8)reviews.at(-1).score=({8:87.5,9:91.25,10:89,11:94.75})[i];
@@ -39,7 +39,7 @@
 
   // Each format has the same lifecycle coverage; attachments and instructions are format-specific.
   const catalogVersion=1;
-  const scenarios=['未关联比赛草稿','完整草稿','补正中的修改草稿','首次提交待初审','首次提交待初审','补正后重提待初审','审核需补正','连续两轮审核不通过','审核通过待录用','首次提交录用','首次提交录用','补正后录用','初审通过终检中','未完成填写的比赛草稿','多轮补正待处理','零分审核通过'];
+  const scenarios=['未关联比赛草稿','完整草稿','补正中的修改草稿','首次提交待初审','首次提交待初审','补正后重提待初审','审核需补正','连续两轮审核不通过','最终得分回传即录用','首次提交录用','首次提交录用','补正后录用','初审通过终检中','未完成填写的比赛草稿','多轮补正待处理','零分回传即录用'];
   function extraHarbor(user,base){
     const copy=(index,name,status,revision)=>{
       const r=JSON.parse(JSON.stringify(base[index]));
@@ -55,7 +55,7 @@
     const incomplete=copy(1,'csv_incomplete_draft_05','草稿',0);incomplete.r.form.attachments=[];incomplete.r.form.terms=false;
     const repeated=copy(6,'dependency_correction_rounds_06','需修改',3);
     repeated.r.reviewOutcome='需补正';repeated.r.reviews=[1,2,3].map(v=>({revision:v,from:'待初审',to:'需修改',note:['请锁定环境依赖版本，并提供启动命令。','依赖已锁定，请补充失败输入与回归测试。','回归用例已补充，但离线环境仍依赖外部下载，请将所需资源随任务包提供。'][v-1],at:repeated.stamp(v*2+1),by:'代码与环境评审组',simulated:true}));repeated.r.updatedAt=repeated.stamp(7);repeated.r.reviewNote=repeated.r.reviews.at(-1).note;
-    const zero=copy(8,'material_zero_score_07','已审核',1);zero.r.reviewOutcome='审核通过 · 待录用';zero.r.reviews=[{revision:1,from:'待初审',to:'已审核',note:'任务格式审核通过，本轮评测最终得分为 0 分，待赛事确认录用。',score:0,at:zero.stamp(3),by:'科学推理评审组',simulated:true}];zero.r.reviewNote=zero.r.reviews[0].note;zero.r.updatedAt=zero.stamp(3);
+    const zero=copy(8,'material_zero_score_07','已通过',1);zero.r.reviewOutcome='已录用';zero.r.reviews=[{revision:1,from:'待初审',to:'已通过',note:'本轮评测最终得分为 0 分，确认录用。',score:0,at:zero.stamp(3),by:'科学推理评审组',simulated:true}];zero.r.reviewNote=zero.r.reviews[0].note;zero.r.updatedAt=zero.stamp(3);
     return [final.r,incomplete.r,repeated.r,zero.r];
   }
   function aleForm(source,key,revision,index){

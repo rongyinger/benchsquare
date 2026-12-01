@@ -1,5 +1,6 @@
 (function(root){
   'use strict';
+  const D=typeof module!=='undefined'&&module.exports?require('./data-items.js'):root.DataItems;
   // Scores are integer hundredths, so ties and displayed precision agree.
   function rank(teams){
     const sorted=teams.filter(t=>Number.isInteger(t.score)&&t.valid>=1).map(t=>({...t})).sort((a,b)=>b.score-a.score||a.achievedAt-b.achievedAt||a.id.localeCompare(b.id));
@@ -22,8 +23,8 @@
   }
   function aggregate(teams,records,cid){
     return teams.map(team=>{
-      const accepted=records.filter(r=>r.competitionId===cid&&r.teamId===team.id&&r.revision>0&&['已通过','已录用'].includes(r.status)).map(r=>{
-        const review=(r.reviews||[]).filter(item=>item.revision===r.revision&&['已通过','已录用'].includes(item.to)).at(-1);
+      const accepted=records.filter(r=>r.competitionId===cid&&r.teamId===team.id&&r.revision>0&&D.hasFinalScore(r)).map(r=>{
+        const review=D.currentScoreReview(r);
         return {score:review?.score,at:Date.parse(review?.at),submitted:Date.parse(r.submittedAt||r.history?.find(h=>h.revision===r.revision)?.at)};
       }).filter(r=>Number.isFinite(r.score)&&r.score>=0&&Number.isFinite(r.at));
       return {...team,score:accepted.reduce((sum,r)=>sum+Math.round(r.score*100),0),valid:accepted.length,achievedAt:Math.max(0,...accepted.map(r=>r.at)),lastAt:Math.max(0,...accepted.map(r=>Number.isFinite(r.submitted)?r.submitted:r.at))};

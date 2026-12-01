@@ -9,3 +9,6 @@ assert.equal(M.summarize(records,team,'outsider'),null);
 assert.deepEqual(M.summarize([],team,'member').map(r=>r.submitted),[0,0]);
 assert.equal(JSON.stringify(M.summarize(records,team,'member')).includes('private'),false);
 console.log('Team contributions: membership, competition/team isolation, deduplication, revisions, draft/mock exclusion and counts-only projection passed.');
+
+const scored=record('scored','member','终检中',{revision:2,reviews:[{revision:1,score:99},{revision:2,score:0}]});
+assert.deepEqual(M.summarize([scored],team,'member')[1],{id:'member',submitted:1,accepted:1,pending:0});
